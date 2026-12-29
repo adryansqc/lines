@@ -1,0 +1,58 @@
+Berikut prompt siap pakai untuk update Text-to-Speech berikutnya:
+Tambahkan fitur "Baca Otomatis Berita" (Text-to-Speech) di halaman detail berita
+aplikasi Flutter LDII Jambi di C:\Users\HP\Documents\portofolio\projek-sendiri\ldii_jambi_app.
+
+KONTEKS PROYEK
+- Flutter 3.47.8 / Dart 3.13.7, hanya platform Android, tema Material 3 hijau + font Poppins.
+- Semua teks UI berbahasa Indonesia.
+- Halaman terkait: lib/screens/post_detail_screen.dart (saat ini StatelessWidget),
+  lib/widgets/html_content.dart, lib/utils/html_utils.dart (HtmlUtils.stripHtml,
+  cleanContent, extractFirstImage), lib/utils/share_utils.dart sebagai pola helper
+  teks + tombol share.
+- Jangan mengubah arsitektur API terpusat di ApiConfig + WpApi (fitur ini tidak butuh API).
+- Jangan merusak fitur yang sudah ada: share ke media sosial, pencarian berita,
+  filter kategori, paragraf rata kiri-kanan, logo + foto di beranda.
+
+FITUR YANG DIMINTA
+1. Tambah dependency flutter_tts di pubspec.yaml. Plugin baru berarti perlu rebuild
+   APK penuh; ingatkan user untuk install ulang, bukan hot reload.
+2. Buat service pembungkus TTS (mis. lib/services/tts_service.dart) yang dapat diinjeksi
+   agar mudah diuji:
+   - setLanguage('id-ID'), setSpeechRate kira-kira 0.5, setPitch 1.0, setVolume 1.0,
+     awaitSpeakCompletion(true) bila didukung.
+   - metode speak(String text), stop(), dispose(), serta status isSpeaking.
+   - tangani error (PlatformException, bahasa tidak tersedia, mesin TTS tidak ada).
+3. Buat helper murni buildPostSpeechText(WpPost post) yang menghasilkan teks ucapan:
+   judul berita + isi berita bersih dari HTML (strip tag, hapus script/iframe/style,
+   decode entity, rapikan spasi/paragraf ganda, abaikan gambar). Hindari membaca
+   simbol/karakter aneh. Tambahkan juga pembersih untuk URL bila perlu.
+4. Ubah PostDetailScreen menjadi StatefulWidget (atau gunakan widget terpisah yang
+   mengelola TTS):
+   - Tombol ikon speaker di AppBar (tooltip "Bacakan berita" / "Hentikan bacaan").
+   - Tombol lebar penuh di bawah artikel, satu baris dengan gaya tombol yang sudah ada:
+     "Bacakan Berita" saat diam, berubah menjadi "Hentikan Bacaan" saat sedang membaca,
+     dengan ikon volume_up_rounded / stop_circle_rounded.
+   - Klik pertama: mulai membacakan judul + isi. Klik saat sedang membaca: stop().
+   - Saat ucapan selesai/error/dibatalkan, status tombol kembali ke "Bacakan Berita".
+   - Panggil stop() dan dispose() saat halaman ditutup (dispose) dan sebaiknya saat
+     aplikasi masuk background (WidgetsBindingObserver).
+   - Tampilkan SnackBar berbahasa Indonesia bila TTS gagal/tidak tersedia.
+5. Android: tambahkan <queries> action android.intent.action.TTS_SERVICE di
+   android/app/src/main/AndroidManifest.xml agar kompatibel Android 11+.
+6. Gaya UI konsisten dengan tema yang ada (FilledButton/OutlinedButton, radius 16-20,
+   font Poppins, ikon rounded). Jangan mengubah tampilan fitur lain.
+
+PENGUJIAN
+- Tambah unit test untuk buildPostSpeechText (judul + isi, HTML bersih, tanpa gambar).
+- Tambah widget test PostDetailScreen: tombol "Bacakan Berita" tampil; gunakan
+  TtsService palsu/fake atau MethodChannel mock agar tidak memanggil TTS asli;
+  verifikasi klik memanggil speak dengan teks berita, klik kedua memanggil stop,
+  dan tombol kembali normal setelah selesai.
+- Jalankan: dart format lib test, flutter analyze, flutter test,
+  flutter build apk --debug. Pastikan semua lulus tanpa warning.
+- Jika ada HP Android terhubung via adb, install APK debug (adb install -r) dan
+  verifikasi tombol serta suara berjalan; jika tidak ada perangkat, laporkan itu.
+
+KELUARAN
+- Ringkas file yang diubah/ditambah, hasil analyze/test/build, dan catatan bahwa
+  APK baru harus diinstal ulang (bukan hot reload).
